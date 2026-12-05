@@ -1,5 +1,10 @@
 import { supabase } from "@/lib/supabase";
-import { isArticlePubliclyPublished, filterPublishedArticles } from "@/lib/articleMeta";
+import {
+  isArticlePubliclyPublished,
+  filterPublishedArticles,
+  buildBreakingTickerItems,
+} from "@/lib/articleMeta";
+import { getSiteSetting } from "@/lib/cmsDb";
 import { resolvePublicSiteUrl } from "@/lib/seoUrl";
 
 export async function loadStoryPageData(storyIdOrSlug) {
@@ -8,6 +13,7 @@ export async function loadStoryPageData(storyIdOrSlug) {
   let categories = [];
   let breakingNews = [];
   let isHiddenDraft = false;
+  let redirectToSlug = null;
 
   try {
     const [catRes, breakRes, breakingArtsRes] = await Promise.all([
@@ -20,15 +26,10 @@ export async function loadStoryPageData(storyIdOrSlug) {
     ]);
     if (catRes.data) categories = catRes.data;
 
-    const artBreaking = filterPublishedArticles(breakingArtsRes.data || []).map((a) => ({
-      id: `art-${a.id}`,
-      text_ur: a.title_ur,
-      text_en: a.title_en || a.title_ur,
-      link_url: `/story/${a.id || a.slug}`,
-      article_id: a.id,
-      priority: 0,
-      is_active: true,
-    }));
+    const artBreaking = buildBreakingTickerItems(
+      filterPublishedArticles(breakingArtsRes.data || []),
+      "ur"
+    );
 
     const rawBreaking = breakRes.data || [];
     const allBreaking = [...artBreaking];
@@ -46,7 +47,25 @@ export async function loadStoryPageData(storyIdOrSlug) {
       query = query.eq("slug", storyIdOrSlug);
     }
 
-    const { data } = await query.single();
+    const { data: directData } = await query.maybeSingle();
+    let data = directData;
+
+    if (!data && isNaN(storyIdOrSlug)) {
+      const redirects = await getSiteSetting("slug_redirects").catch(() => null);
+      const targetId = redirects && redirects[storyIdOrSlug];
+      if (targetId) {
+        const { data: redirectedData } = await supabase
+          .from("articles")
+          .select("*, categories(*)")
+          .eq("id", targetId)
+          .maybeSingle();
+        if (redirectedData && redirectedData.slug && redirectedData.slug !== storyIdOrSlug) {
+          data = redirectedData;
+          redirectToSlug = redirectedData.slug;
+        }
+      }
+    }
+
     if (data) {
       const { published, unpacked } = isArticlePubliclyPublished(data);
       if (!published) {
@@ -77,7 +96,7 @@ export async function loadStoryPageData(storyIdOrSlug) {
     console.error("Story fetch error:", err);
   }
 
-  return { article, related, categories, breakingNews, isHiddenDraft };
+  return { article, related, categories, breakingNews, isHiddenDraft, redirectToSlug };
 }
 
 export async function buildStoryMetadata(storyIdOrSlug, lang = "ur") {
@@ -95,6 +114,7 @@ export async function buildStoryMetadata(storyIdOrSlug, lang = "ur") {
   }
 
   const isEn = lang === "en";
+  const hasUrdu = Boolean(article.title_ur && article.title_ur.trim());
   const hasEnglish = Boolean(article.title_en && article.title_en.trim());
   const meta = article.meta || {};
 
@@ -114,13 +134,24 @@ export async function buildStoryMetadata(storyIdOrSlug, lang = "ur") {
     : meta.focusKeywordUr || meta.focusKeyword || "";
   const keywords = [focusKw, ...tags].filter(Boolean);
 
-  const canonical = isEn && hasEnglish ? enUrl : urUrl;
-  const languages = {
-    ur: urUrl,
-    "x-default": urUrl,
-  };
+  const canonical = isEn
+    ? hasEnglish || !hasUrdu
+      ? enUrl
+      : urUrl
+    : hasUrdu || !hasEnglish
+    ? urUrl
+    : enUrl;
+
+  const languages = {};
+  if (hasUrdu) {
+    languages.ur = urUrl;
+    languages["x-default"] = urUrl;
+  }
   if (hasEnglish) {
     languages.en = enUrl;
+    if (!hasUrdu) {
+      languages["x-default"] = enUrl;
+    }
   }
 
   const ogImages = article.cover_image

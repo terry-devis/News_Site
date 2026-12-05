@@ -148,3 +148,34 @@ export function filterPublishedArticles(rows = []) {
   }
   return out;
 }
+
+export function getStoryHref(article, preferredLang = "ur") {
+  if (!article) return "/";
+  const slugOrId = article.slug || article.id;
+  if (!slugOrId) return "/";
+  const hasUr = Boolean(article.title_ur && String(article.title_ur).trim());
+  const hasEn = Boolean(article.title_en && String(article.title_en).trim());
+  if (preferredLang === "en") {
+    return hasEn || !hasUr ? `/en/story/${slugOrId}` : `/story/${slugOrId}`;
+  }
+  return hasUr || !hasEn ? `/story/${slugOrId}` : `/en/story/${slugOrId}`;
+}
+
+export function buildBreakingTickerItems(articles = [], preferredLang = "ur") {
+  return (articles || [])
+    .filter((a) => {
+      if (!a?.is_breaking) return false;
+      return preferredLang === "en"
+        ? Boolean(a.title_en && String(a.title_en).trim())
+        : Boolean(a.title_ur && String(a.title_ur).trim());
+    })
+    .map((a) => ({
+      id: `art-${a.id}`,
+      text_ur: a.title_ur || "",
+      text_en: a.title_en || a.title_ur || "",
+      link_url: getStoryHref(a, preferredLang),
+      article_id: a.id,
+      priority: 0,
+      is_active: true,
+    }));
+}

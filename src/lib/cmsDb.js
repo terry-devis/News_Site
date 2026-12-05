@@ -1149,6 +1149,49 @@ export async function getBreakingTickerEnabled({ fresh = false } = {}) {
   }
 }
 
+export async function resolveUniqueArticleSlug(baseSlug, excludeId = null) {
+  const cleanBase =
+    String(baseSlug || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-+|-+$/g, "") || `story-${Date.now().toString(36)}`;
+
+  try {
+    let query = supabaseAdmin
+      .from("articles")
+      .select("id, slug")
+      .ilike("slug", `${cleanBase}%`);
+    if (excludeId) {
+      query = query.neq("id", excludeId);
+    }
+    const { data } = await query;
+    const taken = new Set((data || []).map((row) => String(row.slug || "").toLowerCase()));
+    if (!taken.has(cleanBase)) return cleanBase;
+
+    for (let i = 2; i < 100; i++) {
+      const candidate = `${cleanBase}-${i}`;
+      if (!taken.has(candidate)) return candidate;
+    }
+  } catch {}
+
+  return `${cleanBase}-${Date.now().toString(36)}`;
+}
+
+export async function registerSlugRedirect(oldSlug, articleId) {
+  if (!oldSlug || !articleId) return;
+  const cleanOld = String(oldSlug).trim();
+  if (!cleanOld) return;
+  try {
+    const existing = (await getSiteSetting("slug_redirects")) || {};
+    if (existing[cleanOld] === articleId) return;
+    await updateSiteSetting("slug_redirects", {
+      ...existing,
+      [cleanOld]: articleId,
+    });
+  } catch {}
+}
+
 export async function updateSiteSetting(key, value) {
   // 1. Prefer dedicated public.site_settings table
   try {

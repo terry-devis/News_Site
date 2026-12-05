@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabaseServer";
-import { unpackArticleMeta } from "@/lib/articleMeta";
+import { isArticlePubliclyPublished } from "@/lib/articleMeta";
 import { resolvePublicSiteUrl } from "@/lib/seoUrl";
 
 export const dynamic = "force-dynamic";
@@ -28,14 +28,18 @@ export async function GET(req) {
 
     if (error) throw error;
 
-    const validItems = (articles || []).filter((art) => {
-      const { status, meta } = unpackArticleMeta(art.content_en);
-      return status === "published" && !meta.robotsNoindex && !meta.excludeFromNewsSitemap;
-    });
+    const validItems = [];
+    for (const art of articles || []) {
+      const { published, unpacked } = isArticlePubliclyPublished(art);
+      if (!published || unpacked.meta?.robotsNoindex || unpacked.meta?.excludeFromNewsSitemap) {
+        continue;
+      }
+      validItems.push({ ...art, _meta: unpacked.meta });
+    }
 
     const urlEntries = [];
     for (const art of validItems) {
-      const { meta } = unpackArticleMeta(art.content_en);
+      const meta = art._meta || {};
       const slugOrId = art.slug || art.id;
       const pubDate = new Date(art.created_at || Date.now()).toISOString();
 
@@ -84,6 +88,15 @@ export async function GET(req) {
     </news:news>
   </url>`);
       }
+    }
+
+    // Sitemap XML schema requires at least one <url> element inside <urlset>.
+    // When 0 articles were published in the last 48 hours, keep the sitemap valid
+    // with a standard <url> pointing to /latest (without a stale <news:news> tag).
+    if (urlEntries.length === 0) {
+      urlEntries.push(`  <url>
+    <loc>${escapeXml(`${baseUrl}/latest`)}</loc>
+  </url>`);
     }
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>

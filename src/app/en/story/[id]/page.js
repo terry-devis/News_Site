@@ -1,6 +1,6 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound, redirect, permanentRedirect } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { filterPublishedArticles } from "@/lib/articleMeta";
+import { filterPublishedArticles, getStoryHref } from "@/lib/articleMeta";
 import {
   loadStoryPageData,
   buildStoryMetadata,
@@ -16,16 +16,23 @@ export async function generateMetadata({ params }) {
 
 export default async function EnglishStoryDetail({ params }) {
   const storyIdOrSlug = params.id;
-  let { article, related, categories, breakingNews, isHiddenDraft } =
+  let { article, related, categories, breakingNews, isHiddenDraft, redirectToSlug } =
     await loadStoryPageData(storyIdOrSlug);
 
   if (isHiddenDraft || !article) {
     notFound();
   }
 
-  // If article has no English edition (Urdu only), redirect to English homepage
+  if (redirectToSlug) {
+    permanentRedirect(getStoryHref(article, "en"));
+  }
+
+  // If article has no English edition (Urdu only), redirect directly to its Urdu edition URL
   if (!(article.title_en && article.title_en.trim())) {
-    redirect("/en");
+    if (article.title_ur && article.title_ur.trim()) {
+      redirect(`/story/${article.slug || storyIdOrSlug}`);
+    }
+    notFound();
   }
 
   if (related.length === 0) {
@@ -35,9 +42,11 @@ export default async function EnglishStoryDetail({ params }) {
         .select("*")
         .neq("id", article.id)
         .order("created_at", { ascending: false })
-        .limit(8);
+        .limit(12);
       if (latestArts) {
-        related = filterPublishedArticles(latestArts).slice(0, 4);
+        related = filterPublishedArticles(latestArts)
+          .filter((a) => Boolean(a.title_en && a.title_en.trim()))
+          .slice(0, 4);
       }
     } catch {}
   }

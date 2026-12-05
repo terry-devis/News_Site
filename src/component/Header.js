@@ -307,7 +307,7 @@ export default function Header({
                 <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
                 <span>{t("liveTv")}</span>
               </Link>
-              <Link href="/services" className="hover:text-emerald-700 transition flex items-center gap-1 whitespace-nowrap">
+              <Link href="/rates" className="hover:text-emerald-700 transition flex items-center gap-1 whitespace-nowrap">
                 <Briefcase size={13} className="text-emerald-800" />
                 <span>{t("services")}</span>
               </Link>
@@ -871,7 +871,7 @@ export default function Header({
                 <Video size={13} className="text-emerald-800" />
                 <span>{t("videos")}</span>
               </Link>
-              <Link href="/services" onClick={() => setMobileDrawerOpen(false)} className="flex items-center gap-1.5 p-1 hover:text-emerald-700 hover:bg-white rounded-lg transition">
+              <Link href="/rates" onClick={() => setMobileDrawerOpen(false)} className="flex items-center gap-1.5 p-1 hover:text-emerald-700 hover:bg-white rounded-lg transition">
                 <Briefcase size={13} className="text-emerald-800" />
                 <span>{t("services")}</span>
               </Link>

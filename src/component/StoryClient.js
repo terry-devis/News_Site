@@ -9,6 +9,7 @@ import CommentSection from "@/component/CommentSection";
 import AdSlot from "@/component/AdSlot";
 import NewsletterBox from "@/component/NewsletterBox";
 import { useSiteLanguage } from "@/context/SiteLanguageContext";
+import { getStoryHref } from "@/lib/articleMeta";
 
 export default function StoryClient({
   article,
@@ -192,7 +193,13 @@ export default function StoryClient({
               </div>
 
               <div className="divide-y divide-[#dcd8cd]">
-                {related.map((item) => {
+                {related
+                  .filter((item) =>
+                    isEnglish
+                      ? Boolean(item.title_en && item.title_en.trim())
+                      : Boolean(item.title_ur && item.title_ur.trim())
+                  )
+                  .map((item) => {
                   const relTitle = isEnglish ? (item.title_en || item.title_ur) : (item.title_ur || item.title_en);
                   return (
                     <div key={item.id} className="py-3 flex gap-3 group">
@@ -205,7 +212,7 @@ export default function StoryClient({
                         />
                       </div>
                       <div>
-                        <Link href={`/story/${item.id || item.slug}`}>
+                        <Link href={getStoryHref(item, isEnglish ? "en" : "ur")}>
                           <h3 className={`text-sm font-bold text-gray-800 group-hover:text-emerald-700 transition line-clamp-2 leading-snug ${isUrdu ? "urdu-headline" : "font-sans"}`}>
                             {relTitle}
                           </h3>

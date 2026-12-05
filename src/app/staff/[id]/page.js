@@ -2,7 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getPublicStaffMembers } from "@/lib/cmsDb";
-import { filterPublishedArticles } from "@/lib/articleMeta";
+import { filterPublishedArticles, getStoryHref } from "@/lib/articleMeta";
 import StaffDetailClient from "./StaffDetailClient";
 
 export const revalidate = 60;
@@ -61,7 +61,7 @@ export default async function StaffDetailPage({ params }) {
       id: `art-${a.id}`,
       text_ur: a.title_ur,
       text_en: a.title_en || a.title_ur,
-      link_url: `/story/${a.id || a.slug}`,
+      link_url: getStoryHref(a),
       article_id: a.id,
       priority: 0,
       is_active: true,

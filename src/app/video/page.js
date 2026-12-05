@@ -1,7 +1,7 @@
 import React from "react";
 import { supabase } from "@/lib/supabase";
 import { getVideos } from "@/lib/cmsDb";
-import { filterPublishedArticles } from "@/lib/articleMeta";
+import { filterPublishedArticles, getStoryHref } from "@/lib/articleMeta";
 import VideoClient from "./VideoClient";
 
 export const revalidate = 60;
@@ -40,7 +40,7 @@ export default async function VideoPage() {
       id: `art-${a.id}`,
       text_ur: a.title_ur,
       text_en: a.title_en || a.title_ur,
-      link_url: `/story/${a.id || a.slug}`,
+      link_url: getStoryHref(a),
       article_id: a.id,
       priority: 0,
       is_active: true,

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { revalidateAll } from "@/lib/revalidatePublic";
 import { supabaseAdmin } from "@/lib/supabaseServer";
-import { unpackArticleMeta, packArticleMeta } from "@/lib/articleMeta";
+import { unpackArticleMeta, packArticleMeta, getStoryHref } from "@/lib/articleMeta";
 import { enforceMaxFeaturedLimit } from "@/lib/featuredLimit";
 import { requirePermission } from "@/lib/auth";
 import { generateSeoSlug } from "@/lib/slugify";
-import { resolveValidCategoryId } from "@/lib/cmsDb";
+import { resolveValidCategoryId, resolveUniqueArticleSlug } from "@/lib/cmsDb";
 
 export async function GET(req) {
   try {
@@ -80,9 +80,10 @@ export async function POST(req) {
       );
     }
 
-    const generatedSlug = slug
-      ? slug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-")
-      : `${generateSeoSlug({ titleEn: safeTitleEn, titleUr: safeTitleUr, focusKeyword: meta?.focusKeyword })}-${Date.now().toString(36)}`;
+    const rawSlug = slug
+      ? slug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "")
+      : generateSeoSlug({ titleEn: safeTitleEn, titleUr: safeTitleUr, focusKeyword: meta?.focusKeyword });
+    const generatedSlug = await resolveUniqueArticleSlug(rawSlug);
 
     const targetStatus = body.status || "published";
     const finalContentEn = packArticleMeta({
@@ -123,7 +124,7 @@ export async function POST(req) {
         await supabaseAdmin.from("breaking_news").insert({
           text_ur: safeTitleUr,
           text_en: safeTitleEn || null,
-          link_url: safeTitleUr ? `/story/${data[0].id}` : `/en/story/${data[0].id}`,
+          link_url: getStoryHref(data[0]),
           priority: 0,
           is_active: true,
         });

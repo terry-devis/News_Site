@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabaseServer";
-import { unpackArticleMeta } from "@/lib/articleMeta";
+import { unpackArticleMeta, isArticlePubliclyPublished } from "@/lib/articleMeta";
 import { resolvePublicSiteUrl } from "@/lib/seoUrl";
 
 export const dynamic = "force-dynamic";
@@ -49,8 +49,9 @@ export async function GET(req) {
     }
 
     const items = (articles || []).filter((art) => {
-      const { status, meta } = unpackArticleMeta(art.content_en);
-      if (status !== "published" || meta.excludeFromNewsSitemap || meta.robotsNoindex) {
+      const { published, unpacked } = isArticlePubliclyPublished(art);
+      const { meta } = unpacked;
+      if (!published || meta.excludeFromNewsSitemap || meta.robotsNoindex) {
         return false;
       }
       if (lang === "en") return Boolean(art.title_en && art.title_en.trim());

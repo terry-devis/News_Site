@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabaseServer";
-import { unpackArticleMeta, packArticleMeta } from "@/lib/articleMeta";
+import { unpackArticleMeta, packArticleMeta, getStoryHref } from "@/lib/articleMeta";
 import { enforceMaxFeaturedLimit } from "@/lib/featuredLimit";
 import { requirePermission } from "@/lib/auth";
-import { resolveValidCategoryId } from "@/lib/cmsDb";
+import {
+  resolveValidCategoryId,
+  resolveUniqueArticleSlug,
+  registerSlugRedirect,
+} from "@/lib/cmsDb";
 
 export async function GET(req, { params }) {
   try {
@@ -43,7 +47,7 @@ export async function PUT(req, { params }) {
 
     const { data: cur } = await supabaseAdmin
       .from("articles")
-      .select("content_en, is_breaking")
+      .select("slug, content_en, is_breaking")
       .eq("id", id)
       .single();
 
@@ -76,6 +80,20 @@ export async function PUT(req, { params }) {
         : null;
     }
 
+    if (updates.slug !== undefined) {
+      const cleaned = String(updates.slug || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      if (cleaned) {
+        updates.slug = await resolveUniqueArticleSlug(cleaned, id);
+      } else {
+        delete updates.slug;
+      }
+    }
+
     delete updates.id;
     delete updates.categories;
     delete updates.status;
@@ -97,6 +115,10 @@ export async function PUT(req, { params }) {
 
     if (error) throw error;
 
+    if (cur?.slug && data?.[0]?.slug && cur.slug !== data[0].slug) {
+      await registerSlugRedirect(cur.slug, data[0].id);
+    }
+
     if (data?.[0]?.is_featured) {
       await enforceMaxFeaturedLimit(data[0].id);
     }
@@ -105,14 +127,16 @@ export async function PUT(req, { params }) {
     if (updates.is_breaking !== undefined) {
       const titleUr = (updates.title_ur !== undefined ? updates.title_ur : data[0]?.title_ur) || "";
       const titleEn = (updates.title_en !== undefined ? updates.title_en : data[0]?.title_en) || titleUr;
-      const linkUrl = titleUr.trim() ? `/story/${id}` : `/en/story/${id}`;
+      const slugOrId = data[0]?.slug || id;
+      const linkUrl = getStoryHref({ id, slug: data[0]?.slug, title_ur: titleUr, title_en: titleEn });
+      const legacyUrl = titleUr.trim() ? `/story/${id}` : `/en/story/${id}`;
 
       if (updates.is_breaking && (titleUr.trim() || titleEn.trim())) {
         // Find existing ticker item by text_ur or link_url
         const { data: existing } = await supabaseAdmin
           .from("breaking_news")
           .select("id")
-          .or(`text_ur.eq."${titleUr}",link_url.eq."${linkUrl}"`)
+          .or(`text_ur.eq."${titleUr}",link_url.eq."${linkUrl}",link_url.eq."${legacyUrl}"`)
           .maybeSingle();
 
         if (existing) {
@@ -127,17 +151,16 @@ export async function PUT(req, { params }) {
         }
       } else if (!updates.is_breaking) {
         // Deactivate from ticker
-        const linkUrl = `/story/${id}`;
         if (titleUr) {
           await supabaseAdmin
             .from("breaking_news")
             .update({ is_active: false })
-            .or(`text_ur.eq."${titleUr}",link_url.eq."${linkUrl}"`);
+            .or(`text_ur.eq."${titleUr}",link_url.eq."${linkUrl}",link_url.eq."${legacyUrl}"`);
         } else {
           await supabaseAdmin
             .from("breaking_news")
             .update({ is_active: false })
-            .eq("link_url", linkUrl);
+            .or(`link_url.eq."${linkUrl}",link_url.eq."${legacyUrl}"`);
         }
       }
     }

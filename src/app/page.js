@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { getVideos, getSiteSetting, getBreakingTickerEnabled } from "@/lib/cmsDb";
-import { filterPublishedArticles } from "@/lib/articleMeta";
+import { filterPublishedArticles, getStoryHref } from "@/lib/articleMeta";
 import { resolvePublicSiteUrl } from "@/lib/seoUrl";
 import HomeClient from "@/component/HomeClient";
 
@@ -655,7 +655,7 @@ export default async function Home() {
       id: `art-${a.id}`,
       text_ur: a.title_ur,
       text_en: a.title_en || a.title_ur,
-      link_url: `/story/${a.id || a.slug}`,
+      link_url: getStoryHref(a, "ur"),
       article_id: a.id,
       priority: 0,
       is_active: true,

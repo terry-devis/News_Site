@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Flame, Eye, TrendingUp } from "lucide-react";
 import { useSiteLanguage } from "@/context/SiteLanguageContext";
 import { getFallbackImageForStory } from "@/lib/mockImages";
+import { getStoryHref } from "@/lib/articleMeta";
 
 export default function MostReadWidget({ stories = [] }) {
   const { isUrdu, isEnglish } = useSiteLanguage();
@@ -69,7 +70,7 @@ export default function MostReadWidget({ stories = [] }) {
             {getCatName(lead.category)}
           </span>
 
-          <Link href={`/story/${lead.id || lead.slug}`}>
+          <Link href={getStoryHref(lead, isEnglish ? "en" : "ur")}>
             <h4 className={`text-sm font-bold text-gray-900 group-hover:text-emerald-700 transition line-clamp-2 leading-snug mb-1.5 ${isUrdu ? "urdu-headline" : "font-sans"}`}>
               {getTitle(lead)}
             </h4>
@@ -95,7 +96,7 @@ export default function MostReadWidget({ stories = [] }) {
                 0{rankNum}
               </span>
               <div className="flex-1 min-w-0">
-                <Link href={`/story/${item.id || item.slug}`}>
+                <Link href={getStoryHref(item, isEnglish ? "en" : "ur")}>
                   <h5 className={`text-xs sm:text-[13px] font-bold text-gray-800 group-hover:text-emerald-700 transition line-clamp-2 leading-snug ${isUrdu ? "urdu-headline" : "font-sans"}`}>
                     {getTitle(item)}
                   </h5>

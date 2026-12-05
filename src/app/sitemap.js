@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabaseServer";
-import { unpackArticleMeta } from "@/lib/articleMeta";
+import { isArticlePubliclyPublished } from "@/lib/articleMeta";
 import { resolvePublicSiteUrl } from "@/lib/seoUrl";
 
 export const dynamic = "force-dynamic";
@@ -122,8 +122,8 @@ export default async function sitemap() {
 
     const articleRoutes = [];
     for (const art of articles || []) {
-      const { status, meta } = unpackArticleMeta(art.content_en);
-      if (status !== "published" || meta.robotsNoindex) continue;
+      const { published, unpacked } = isArticlePubliclyPublished(art);
+      if (!published || unpacked.meta?.robotsNoindex) continue;
 
       const slugOrId = art.slug || art.id;
       const urUrl = `${baseUrl}/story/${slugOrId}`;

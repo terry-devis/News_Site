@@ -1,6 +1,7 @@
 import React from "react";
 import { supabase } from "@/lib/supabase";
 import { getPublicStaffMembers } from "@/lib/cmsDb";
+import { getStoryHref } from "@/lib/articleMeta";
 import StaffClient from "./StaffClient";
 
 export const revalidate = 60;
@@ -34,7 +35,7 @@ export default async function StaffPage() {
       id: `art-${a.id}`,
       text_ur: a.title_ur,
       text_en: a.title_en || a.title_ur,
-      link_url: `/story/${a.id || a.slug}`,
+      link_url: getStoryHref(a),
       article_id: a.id,
       priority: 0,
       is_active: true,

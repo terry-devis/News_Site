@@ -293,7 +293,10 @@ export default function Header({
   const seamlessRatesList = [...ratesList, ...ratesList];
 
   return (
-    <header className="w-full bg-[#f7f6f3]" dir={dir}>
+    <header
+      className={`w-full bg-[#f7f6f3] ${isUrdu ? "font-editorial-ur" : "font-sans"}`}
+      dir={dir}
+    >
       {/* 1. TOP UTILITY BAR (Clean, tight edge padding) */}
       <div className="bg-[#efeee9]/90 border-b border-[#dcd8cd] text-gray-700 text-[13px] py-1.5">
         <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-4">

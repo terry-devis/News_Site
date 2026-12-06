@@ -60,6 +60,10 @@
 }
 
 /* Naskh Editorial Typography */
+.font-editorial-ur {
+  font-family: "Noto Naskh Arabic", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
 .urdu-headline {
   font-family: "Noto Naskh Arabic", "Segoe UI", system-ui, sans-serif;
   line-height: 1.35;

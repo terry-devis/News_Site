@@ -146,7 +146,7 @@ export default function VideoClient({
   const heroVideo = videoList.find((v) => v.featured) || videoList[0];
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] flex flex-col font-sans" dir={dir}>
+    <div className={`min-h-screen bg-[#f7f6f3] flex flex-col ${isUrdu ? "font-editorial-ur" : "font-sans"}`} dir={dir}>
       <Header categories={categories} breakingNews={breakingNews} />
 
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-6 space-y-8">
@@ -254,7 +254,7 @@ export default function VideoClient({
                   >
                     {isUrdu ? heroVideo.title_ur : heroVideo.title_en}
                   </h2>
-                  <p className="text-xs sm:text-sm text-gray-700 leading-relaxed font-sans line-clamp-2">
+                  <p className="text-xs sm:text-sm text-gray-700 leading-relaxed line-clamp-2">
                     {isUrdu ? heroVideo.summary_ur : heroVideo.summary_en}
                   </p>
                 </div>
@@ -532,13 +532,13 @@ export default function VideoClient({
                 <h2 className="text-lg sm:text-xl font-bold urdu-headline leading-relaxed">
                   {isUrdu ? activeVideoModal.title_ur : activeVideoModal.title_en}
                 </h2>
-                <p className="text-xs text-gray-300 leading-relaxed font-sans">
+                <p className="text-xs text-gray-300 leading-relaxed">
                   {isUrdu ? activeVideoModal.summary_ur : activeVideoModal.summary_en}
                 </p>
 
                 {/* Detailed transcription / coverage highlights */}
                 {(activeVideoModal.content_ur || activeVideoModal.content_en) && (
-                  <div className="pt-3 border-t border-gray-800 text-xs text-gray-400 leading-relaxed font-sans">
+                  <div className="pt-3 border-t border-gray-800 text-xs text-gray-400 leading-relaxed">
                     <span className="text-[10px] uppercase font-bold text-gray-500 block mb-1">
                       {isUrdu ? "تفصیلی تجزیہ و اہم نکات" : "Detailed Overview & Highlights"}
                     </span>

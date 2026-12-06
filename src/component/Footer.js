@@ -99,7 +99,7 @@ export default function Footer({ categories = [] }) {
         <AdSlot slotKey="footer-strip" className="max-w-[970px] mx-auto" />
       </div>
 
-      <footer className="w-full bg-[#0d542f] border-t border-[#0a4224] text-white pt-7 pb-5 font-sans" dir={dir}>
+      <footer className={`w-full bg-[#0d542f] border-t border-[#0a4224] text-white pt-7 pb-5 ${isUrdu ? "font-editorial-ur" : "font-sans"}`} dir={dir}>
         <div className="u-shell">
 
         {/* ========================================================== */}
@@ -119,7 +119,7 @@ export default function Footer({ categories = [] }) {
                 />
               </div>
             </Link>
-            <p className={`text-white/85 max-w-sm text-sm sm:text-[15px] font-medium leading-relaxed ${isUrdu ? "font-nastaliq" : "font-sans"}`}>
+            <p className={`text-white/85 max-w-sm text-sm sm:text-[15px] font-medium leading-relaxed ${isUrdu ? "font-editorial-ur" : "font-sans"}`}>
               {isEnglish ? "TRUST • FACTS • GLOBAL NEWS — Dedicated to Truthful & Independent Journalism" : tagline}
             </p>
           </div>

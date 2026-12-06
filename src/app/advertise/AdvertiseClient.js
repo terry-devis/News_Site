@@ -138,7 +138,7 @@ export default function AdvertiseClient({ categories = [], breakingNews = [] }) 
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] flex flex-col font-sans" dir={dir}>
+    <div className={`min-h-screen bg-[#f7f6f3] flex flex-col ${isUrdu ? "font-editorial-ur" : "font-sans"}`} dir={dir}>
       <Header categories={categories} breakingNews={breakingNews} />
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-8 space-y-10">
@@ -291,7 +291,7 @@ export default function AdvertiseClient({ categories = [], breakingNews = [] }) 
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4 text-xs font-sans">
+            <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-bold text-gray-800 mb-1.5">

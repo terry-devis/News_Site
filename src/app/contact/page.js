@@ -104,7 +104,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen text-gray-900 font-sans" dir={dir}>
+    <div className={`min-h-screen text-gray-900 ${isUrdu ? "font-editorial-ur" : "font-sans"}`} dir={dir}>
       <Header />
 
       <main className="u-shell py-6 sm:py-10">
@@ -256,7 +256,7 @@ export default function ContactPage() {
                 <span>{t("officeHeadquarters")}</span>
               </h3>
 
-              <div className="space-y-3.5 text-xs sm:text-[13px] text-gray-700 font-sans">
+              <div className="space-y-3.5 text-xs sm:text-[13px] text-gray-700">
                 {/* Address */}
                 <div className="flex items-start gap-2.5">
                   <MapPin size={16} className="text-emerald-700 shrink-0 mt-0.5" />

@@ -373,7 +373,7 @@ export default function EPaperClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] flex flex-col font-sans text-[#1a1a1a]" dir={dir}>
+    <div className={`min-h-screen bg-[#f7f6f3] flex flex-col text-[#1a1a1a] ${isUrdu ? "font-editorial-ur" : "font-sans"}`} dir={dir}>
       <Header categories={categories} breakingNews={breakingNews} />
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-6">
@@ -384,7 +384,7 @@ export default function EPaperClient({
             <h1 className="text-xl leading-tight sm:text-2xl lg:text-3xl font-black text-gray-900 urdu-headline">
               {isUrdu ? "ای پیپر" : "ePaper"}
             </h1>
-            <p className="text-gray-500 mt-1 text-sm font-sans">
+            <p className="text-gray-500 mt-1 text-sm">
               {formatDisplayDate(selectedDate)} · {isUrdu ? currentCityObj.name_ur : currentCityObj.name_en} · {pagesList.length} {isUrdu ? "صفحات" : "Pages"}
             </p>
           </div>
@@ -902,7 +902,7 @@ export default function EPaperClient({
                 </p>
               )}
 
-              <p className="text-sm leading-relaxed text-gray-800 font-sans text-justify max-h-[50vh] overflow-y-auto pr-1">
+              <p className="text-sm leading-relaxed text-gray-800 text-justify max-h-[50vh] overflow-y-auto pr-1">
                 {activeClip.content}
               </p>
 

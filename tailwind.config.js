@@ -37,7 +37,7 @@ module.exports = {
       },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
-        nastaliq: ['"Noto Nastaliq Urdu"', '"Jameel Noori Nastaleeq"', '"Noto Naskh Arabic"', 'serif'],
+        nastaliq: ['"Noto Naskh Arabic"', '"Inter"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         inter: ['Inter', 'sans-serif'],
       },
     },

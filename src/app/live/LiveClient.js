@@ -87,7 +87,7 @@ export default function LiveClient({ categories = [], breakingNews = [], initial
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] flex flex-col font-sans" dir={dir}>
+    <div className={`min-h-screen bg-[#f7f6f3] flex flex-col ${isUrdu ? "font-editorial-ur" : "font-sans"}`} dir={dir}>
       <Header categories={categories} breakingNews={breakingNews} />
 
       <main className="flex-1 u-shell py-5 sm:py-6 space-y-10">
@@ -302,7 +302,7 @@ export default function LiveClient({ categories = [], breakingNews = [], initial
                     {isUrdu ? s.title_ur : s.title_en}
                   </h3>
 
-                  <p className="text-xs text-gray-600 leading-relaxed font-sans">
+                  <p className="text-xs text-gray-600 leading-relaxed">
                     {isUrdu ? s.desc_ur : s.desc_en}
                   </p>
                 </div>

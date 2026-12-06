@@ -41,13 +41,13 @@ export default async function CMSPage({ params }) {
   } catch (e) {}
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3] flex flex-col font-sans" dir="rtl">
+    <div className="min-h-screen bg-[#f7f6f3] flex flex-col font-editorial-ur" dir="rtl">
       <Header categories={categories} breakingNews={breakingNews} />
 
       <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         
         {/* Breadcrumb Navigation */}
-        <nav className="flex items-center gap-2 text-xs text-gray-500 font-sans border-b border-[#dcd8cd] pb-3">
+        <nav className="flex items-center gap-2 text-xs text-gray-500 border-b border-[#dcd8cd] pb-3">
           <Link href="/" className="hover:text-emerald-700 transition">صفحۂ اول</Link>
           <span>/</span>
           <span className="text-gray-900 font-semibold">{page.title_ur}</span>
@@ -74,7 +74,7 @@ export default async function CMSPage({ params }) {
             )}
 
             {page.updated_at && (
-              <div className="flex items-center gap-1.5 text-xs text-gray-400 font-sans pt-1">
+              <div className="flex items-center gap-1.5 text-xs text-gray-400 pt-1">
                 <Calendar size={13} />
                 <span>آخری تجدید: {new Date(page.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span>
               </div>
@@ -95,7 +95,7 @@ export default async function CMSPage({ params }) {
           />
 
           {/* Bottom Security / Authenticity Seal */}
-          <div className="pt-8 border-t border-[#eceae3] flex items-center justify-between text-xs text-gray-500 font-sans">
+          <div className="pt-8 border-t border-[#eceae3] flex items-center justify-between text-xs text-gray-500">
             <div className="flex items-center gap-1.5 text-emerald-800 font-semibold">
               <ShieldCheck size={16} />
               <span>مصدقہ و باضابطہ شائع شدہ مواد • روزنامہ افادیت</span>

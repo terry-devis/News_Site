@@ -2,9 +2,11 @@ import "./globals.css";
 import NextTopLoader from "nextjs-toploader";
 import { SiteLanguageProvider } from "@/context/SiteLanguageContext";
 import GlobalAdOverlay from "@/component/GlobalAdOverlay";
+import GoogleAnalytics from "@/component/GoogleAnalytics";
 import { getBreakingTickerEnabled } from "@/lib/cmsDb";
 
 const isAdminApp = process.env.NEXT_PUBLIC_APP_ROLE === "admin";
+const gaMeasurementId = process.env.NEXT_PUBLIC_GA_ID || "";
 
 export const metadata = {
   title: isAdminApp
@@ -65,6 +67,9 @@ export default async function RootLayout({ children }) {
           </div>
           <GlobalAdOverlay />
         </SiteLanguageProvider>
+        {!isAdminApp && gaMeasurementId && (
+          <GoogleAnalytics gaId={gaMeasurementId} />
+        )}
       </body>
     </html>
   );

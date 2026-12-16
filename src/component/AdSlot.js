@@ -10,12 +10,14 @@ let allAdsCache = { data: null, ts: 0 };
 let allAdsPromise = null;
 const AD_CACHE_TTL_MS = 60_000;
 
-function pickWeightedCreative(creatives = [], isMobile = false) {
+function pickWeightedCreative(creatives = [], isMobile = false, isUrdu = true) {
   const now = Date.now();
   const eligible = (creatives || []).filter((c) => {
     if (!c || c.is_active === false || c.status === "pause" || c.status === "paused") return false;
     if (c.runs_on === "desktop" && isMobile) return false;
     if (c.runs_on === "mobile" && !isMobile) return false;
+    if (c.runs_on === "ur" && !isUrdu) return false;
+    if (c.runs_on === "en" && isUrdu) return false;
     if (c.starts_at && new Date(c.starts_at).getTime() > now) return false;
     if (c.ends_at && new Date(c.ends_at).getTime() < now) return false;
     return Boolean(c.image_url || c.html_code);
@@ -33,10 +35,21 @@ function pickWeightedCreative(creatives = [], isMobile = false) {
   return eligible[0];
 }
 
+function extractBannerDimensions(html = "") {
+  const widthMatch = html.match(/['"]?width['"]?\s*:\s*(\d{2,4})/i);
+  const heightMatch = html.match(/['"]?height['"]?\s*:\s*(\d{2,4})/i);
+  return {
+    width: widthMatch ? Number(widthMatch[1]) : null,
+    height: heightMatch ? Number(heightMatch[1]) : null,
+  };
+}
+
 function AdHtmlRenderer({ html, onClick }) {
   const hostRef = useRef(null);
+  const usesAtOptions = Boolean(html && /\batOptions\b/.test(html));
 
   useEffect(() => {
+    if (usesAtOptions) return;
     const host = hostRef.current;
     if (!host) return;
     host.innerHTML = "";
@@ -50,7 +63,34 @@ function AdHtmlRenderer({ html, onClick }) {
     } catch {
       host.innerHTML = html;
     }
-  }, [html]);
+  }, [html, usesAtOptions]);
+
+  // Isolate Adsterra atOptions scripts in their own document so multiple slots
+  // on the same page never overwrite window.atOptions for each other.
+  if (usesAtOptions) {
+    const { width, height } = extractBannerDimensions(html);
+    const srcDoc = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;display:flex;justify-content:center;align-items:center;background:transparent;}</style></head><body>${html}</body></html>`;
+    return (
+      <div onClick={onClick} className="inline-flex max-w-full justify-center overflow-hidden">
+        <iframe
+          title="Advertisement"
+          srcDoc={srcDoc}
+          width={width || undefined}
+          height={height || undefined}
+          scrolling="no"
+          loading="lazy"
+          style={{
+            border: 0,
+            width: width ? `${width}px` : "100%",
+            height: height ? `${height}px` : "auto",
+            maxWidth: "100%",
+            display: "block",
+            background: "transparent",
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -134,7 +174,7 @@ export default function AdSlot({ slotKey, title, className = "" }) {
           if (isMounted) {
             if (cached.data.slot) setSlot(cached.data.slot);
             if (Array.isArray(cached.data.creatives)) {
-              setCreative(pickWeightedCreative(cached.data.creatives, isMobile));
+              setCreative(pickWeightedCreative(cached.data.creatives, isMobile, isUrdu));
             }
             setLoading(false);
           }
@@ -148,7 +188,7 @@ export default function AdSlot({ slotKey, title, className = "" }) {
           if (isMounted) {
             if (slotObj) setSlot(slotObj);
             if (allAdsCache.data.networkConfig) setNetworkConfig(allAdsCache.data.networkConfig);
-            setCreative(pickWeightedCreative(slotCreatives, isMobile));
+            setCreative(pickWeightedCreative(slotCreatives, isMobile, isUrdu));
             setLoading(false);
           }
           return;
@@ -176,7 +216,7 @@ export default function AdSlot({ slotKey, title, className = "" }) {
         if (!isMounted) return;
         if (slotObj) setSlot(slotObj);
         if (allData.networkConfig) setNetworkConfig(allData.networkConfig);
-        setCreative(pickWeightedCreative(slotCreatives, isMobile));
+        setCreative(pickWeightedCreative(slotCreatives, isMobile, isUrdu));
       } catch (err) {
         console.error("Ad fetch error:", err);
       } finally {
@@ -187,7 +227,7 @@ export default function AdSlot({ slotKey, title, className = "" }) {
     return () => {
       isMounted = false;
     };
-  }, [slotKey]);
+  }, [slotKey, isUrdu]);
 
   if (loading) return null;
   if (slot && !slot.is_active) return null;

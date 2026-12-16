@@ -763,13 +763,17 @@ export default function AdminAdsPage() {
                                   {creative.type}
                                 </span>
 
-                                {/* Runs on Edition Pill */}
+                                {/* Runs on Pill */}
                                 <span className="text-[10px] font-medium bg-gray-100 text-gray-700 px-1.5 py-0.2 rounded border border-gray-200">
-                                  {creative.runs_on === "both"
-                                    ? "Both editions"
+                                  {creative.runs_on === "desktop"
+                                    ? "Desktop only"
+                                    : creative.runs_on === "mobile"
+                                    ? "Mobile only"
                                     : creative.runs_on === "ur"
                                     ? "UR only"
-                                    : "EN only"}
+                                    : creative.runs_on === "en"
+                                    ? "EN only"
+                                    : "Both"}
                                 </span>
 
                                 {/* Status Pill */}
@@ -943,6 +947,8 @@ export default function AdminAdsPage() {
                   >
                     <option value="direct">direct (Paid sponsor)</option>
                     <option value="network">network (AdSense / Adsterra / Monetag)</option>
+                    <option value="html">html (Adsterra / Custom Script)</option>
+                    <option value="adsense">adsense (Google AdSense)</option>
                     <option value="house">house (Internal promo)</option>
                   </select>
                 </div>
@@ -954,7 +960,9 @@ export default function AdminAdsPage() {
                     onChange={(e) => setCreativeForm({ ...creativeForm, runs_on: e.target.value })}
                     className="w-full text-xs border border-[#e5e2da] rounded-lg p-2.5 bg-white focus:outline-none focus:ring-1 focus:ring-[#124e2b]"
                   >
-                    <option value="both">Both editions</option>
+                    <option value="both">Both (All devices & editions)</option>
+                    <option value="desktop">Desktop only</option>
+                    <option value="mobile">Mobile only</option>
                     <option value="ur">Urdu only</option>
                     <option value="en">English only</option>
                   </select>

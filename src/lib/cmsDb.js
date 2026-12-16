@@ -384,6 +384,11 @@ const DEFAULT_AD_SLOTS = [
   { id: 10, slot_key: "article-mpu", name: "Article MPU", sizes: "300x250", pages: ["story", "article"], is_active: true },
   { id: 11, slot_key: "story-inline", name: "Story · inline (in-body)", sizes: "728x90, 300x250", pages: ["story", "article"], is_active: true },
   { id: 12, slot_key: "story-mpu", name: "Story · MPU (sidebar / in-body)", sizes: "300x250, 300x600", pages: ["story", "article"], is_active: true },
+  { id: 14, slot_key: "home_mid_banner", name: "Section & Archive · mid banner", sizes: "728x90, 320x50, Native", pages: ["section"], is_active: true },
+  { id: 15, slot_key: "article_inline_banner", name: "Article · inline (in-body)", sizes: "Native, 300x250, 468x60", pages: ["story", "article"], is_active: true },
+  { id: 16, slot_key: "article_sidebar_300x250", name: "Article · sidebar MPU", sizes: "300x250", pages: ["story", "article"], is_active: true },
+  { id: 17, slot_key: "services_top", name: "Market Rates · top banner", sizes: "728x90, 468x60, 320x50", pages: ["all"], is_active: true },
+  { id: 18, slot_key: "services_bottom", name: "Market Rates · bottom banner", sizes: "728x90, 468x60, 320x50", pages: ["all"], is_active: true },
 ];
 
 const DEFAULT_AD_CREATIVES = [
@@ -575,14 +580,33 @@ function mapDbAdSlotRow(row) {
   };
 }
 
-function mapDbAdCreativeRow(row) {
+const AD_CREATIVE_TARGETING_KEY = "ad_creative_targeting";
+
+async function getCreativeTargetingMap() {
+  const map = await getSiteSetting(AD_CREATIVE_TARGETING_KEY);
+  return map && typeof map === "object" && !Array.isArray(map) ? map : {};
+}
+
+async function setCreativeTargeting(id, runsOn) {
+  if (!id) return;
+  const map = { ...(await getCreativeTargetingMap()) };
+  const val = runsOn || "both";
+  if (val === "both") {
+    delete map[String(id)];
+  } else {
+    map[String(id)] = val;
+  }
+  await updateSiteSetting(AD_CREATIVE_TARGETING_KEY, map);
+}
+
+function mapDbAdCreativeRow(row, targetingMap = {}) {
   return {
     id: row.id,
     slot_id: row.slot_id || null,
     slot_key: row.slot_key,
     name: row.name || "Ad Creative",
     type: row.ad_type === "image" ? "direct" : row.ad_type || "direct",
-    runs_on: "both",
+    runs_on: targetingMap[String(row.id)] || row.runs_on || "both",
     weight: Number(row.weight) || 1,
     image_url: row.image_url || "",
     image_alt: row.advertiser || "",
@@ -652,7 +676,8 @@ export async function getAdCreatives(slotKey = null) {
     if (slotKey) query = query.eq("slot_key", slotKey);
     const { data, error } = await query;
     if (!error && Array.isArray(data)) {
-      return data.map(mapDbAdCreativeRow);
+      const targetingMap = await getCreativeTargetingMap();
+      return data.map((row) => mapDbAdCreativeRow(row, targetingMap));
     }
   } catch (e) {}
 
@@ -789,9 +814,15 @@ export async function deleteAdSlot(slotKey) {
 }
 
 export async function createAdCreative(creativeData) {
-  const newId = `ad_${Date.now()}`;
+  const newId = `ad_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  const hasHtml = Boolean(creativeData.html_code && String(creativeData.html_code).trim());
   const dbType =
-    creativeData.type === "html" || creativeData.type === "adsense" ? creativeData.type : "image";
+    creativeData.type === "adsense"
+      ? "adsense"
+      : creativeData.type === "html" || creativeData.type === "network" || hasHtml
+      ? "html"
+      : "image";
+  const runsOn = creativeData.runs_on || "both";
 
   try {
     const { data: slotRow } = await supabaseAdmin
@@ -820,7 +851,8 @@ export async function createAdCreative(creativeData) {
       .select()
       .single();
     if (!error && inserted) {
-      return mapDbAdCreativeRow(inserted);
+      await setCreativeTargeting(inserted.id, runsOn);
+      return mapDbAdCreativeRow(inserted, { [String(inserted.id)]: runsOn });
     }
   } catch (e) {}
 
@@ -856,6 +888,15 @@ export async function updateAdCreative(id, updates) {
     if (updates.image_url !== undefined) dbUpdates.image_url = updates.image_url || null;
     if (updates.click_url !== undefined) dbUpdates.target_url = updates.click_url || null;
     if (updates.html_code !== undefined) dbUpdates.html_code = updates.html_code || null;
+    if (updates.type !== undefined || updates.html_code !== undefined) {
+      const hasHtml = Boolean(updates.html_code && String(updates.html_code).trim());
+      dbUpdates.ad_type =
+        updates.type === "adsense"
+          ? "adsense"
+          : updates.type === "html" || updates.type === "network" || hasHtml
+          ? "html"
+          : "image";
+    }
     if (updates.weight !== undefined) dbUpdates.weight = Number(updates.weight) || 1;
     if (updates.status !== undefined) dbUpdates.is_active = updates.status === "run";
     if (updates.impressions !== undefined) dbUpdates.impressions = Number(updates.impressions) || 0;
@@ -868,7 +909,11 @@ export async function updateAdCreative(id, updates) {
       .select()
       .maybeSingle();
     if (!error && updated) {
-      return mapDbAdCreativeRow(updated);
+      if (updates.runs_on !== undefined) {
+        await setCreativeTargeting(updated.id, updates.runs_on);
+      }
+      const targetingMap = await getCreativeTargetingMap();
+      return mapDbAdCreativeRow(updated, targetingMap);
     }
   } catch (e) {}
 
@@ -888,7 +933,10 @@ export async function deleteAdCreative(id) {
       .from("ad_creatives")
       .delete()
       .eq("id", String(id));
-    if (!error) return { success: true };
+    if (!error) {
+      await setCreativeTargeting(id, "both");
+      return { success: true };
+    }
   } catch (e) {}
 
   let creatives = await getAdCreatives();
@@ -903,7 +951,10 @@ export async function clearAllAdCreatives() {
       .from("ad_creatives")
       .delete()
       .neq("id", "");
-    if (!error) return { success: true };
+    if (!error) {
+      await updateSiteSetting(AD_CREATIVE_TARGETING_KEY, {});
+      return { success: true };
+    }
   } catch (e) {}
 
   await saveAdCreativesList([]);
@@ -964,8 +1015,24 @@ export async function saveAdNetworkConfig(payload = {}) {
 export async function trackAdEvent({ creativeId = null, slotKey = null, type = "impression" }) {
   const field = type === "click" ? "clicks" : "impressions";
   if (creativeId) {
+    try {
+      const { data: row } = await supabaseAdmin
+        .from("ad_creatives")
+        .select("id, impressions, clicks")
+        .eq("id", String(creativeId))
+        .maybeSingle();
+      if (row) {
+        const nextVal = (Number(row[field]) || 0) + 1;
+        await supabaseAdmin
+          .from("ad_creatives")
+          .update({ [field]: nextVal })
+          .eq("id", String(creativeId));
+        return { success: true, [field]: nextVal, creativeId };
+      }
+    } catch (e) {}
+
     const creatives = [...(await getAdCreatives())];
-    const idx = creatives.findIndex((c) => Number(c.id) === Number(creativeId));
+    const idx = creatives.findIndex((c) => String(c.id) === String(creativeId));
     if (idx >= 0) {
       creatives[idx] = {
         ...creatives[idx],
